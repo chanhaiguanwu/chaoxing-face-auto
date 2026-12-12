@@ -19,7 +19,7 @@
 1. 浏览器安装扩展 **Tampermonkey** 或 **ScriptCat（脚本猫）**（Chrome / Edge 需在扩展详情页开启「允许运行用户脚本」）。
 2. 点击下方直链安装脚本（支持自动检测版本更新）：
 
-   [点击一键安装 chaoxing-face-auto.user.js](https://raw.githubusercontent.com/ltdz579-blip/chaoxing-face-auto/main/chaoxing-face-auto.user.js)
+   [点击一键安装 chaoxing-face-auto.user.js](https://raw.githubusercontent.com/chanhaiguanwu/chaoxing-face-auto/main/chaoxing-face-auto.user.js)
 
 3. 打开学习通课程页面，在左下角悬浮面板点击 **「选择本人照片」**，选一张光线均匀、五官清晰的正脸照片（只需选一次，脚本会通过 `GM_setValue` 跨子域永久保存）。
 

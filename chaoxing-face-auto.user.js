@@ -2,13 +2,13 @@
 // @name         学习通全能刷课 · 照片过人脸 + 自选章节 + 多视频连播助手
 // @namespace    cx-virtual-face-auto
 // @version      2.4.0
-// @author       ltdz579-blip
+// @author       禅雾
 // @license      MIT
 // @description  使用单张本地照片合成动态虚拟摄像头视频流（背景融合 + 唯一帧指纹 + 后台不断帧），全自动完成进课/章节/每10分钟视频人脸采集，并支持自选章节、多视频任务点顺序连播、防鼠标移出/切屏暂停、倍速静音、课中弹题自动答题及自动下一节。
-// @homepageURL  https://github.com/ltdz579-blip/chaoxing-face-auto
-// @supportURL   https://github.com/ltdz579-blip/chaoxing-face-auto/issues
-// @updateURL    https://raw.githubusercontent.com/ltdz579-blip/chaoxing-face-auto/main/chaoxing-face-auto.user.js
-// @downloadURL  https://raw.githubusercontent.com/ltdz579-blip/chaoxing-face-auto/main/chaoxing-face-auto.user.js
+// @homepageURL  https://github.com/chanhaiguanwu/chaoxing-face-auto
+// @supportURL   https://github.com/chanhaiguanwu/chaoxing-face-auto/issues
+// @updateURL    https://raw.githubusercontent.com/chanhaiguanwu/chaoxing-face-auto/main/chaoxing-face-auto.user.js
+// @downloadURL  https://raw.githubusercontent.com/chanhaiguanwu/chaoxing-face-auto/main/chaoxing-face-auto.user.js
 // @match        *://*.chaoxing.com/*
 // @match        https://*.chaoxing.com/*
 // @match        http://*.chaoxing.com/*
@@ -1465,7 +1465,7 @@
             </div>
           </div>
           <div style="display:flex;gap:6px;justify-content:center;">
-            <a href="https://github.com/ltdz579-blip/chaoxing-face-auto" target="_blank" rel="noopener" style="text-decoration:none;padding:4px 10px;border-radius:6px;background:#18181b;color:#fff;font-size:11px;font-weight:600;">GitHub 点 Star</a>
+            <a href="https://github.com/chanhaiguanwu/chaoxing-face-auto" target="_blank" rel="noopener" style="text-decoration:none;padding:4px 10px;border-radius:6px;background:#18181b;color:#fff;font-size:11px;font-weight:600;">GitHub 点 Star</a>
             <button type="button" id="cx-donate-close" class="cx-btn" style="padding:4px 10px;">返回</button>
           </div>
         </div>
@@ -1553,7 +1553,7 @@
     const donateClose = wrap.querySelector('#cx-donate-close');
     const donateQr = wrap.querySelector('#cx-donate-qr');
     const donatePh = wrap.querySelector('#cx-donate-placeholder');
-    const WECHAT_QR_URL = 'https://raw.githubusercontent.com/ltdz579-blip/chaoxing-face-auto/main/donate-wechat.png';
+    const WECHAT_QR_URL = 'https://raw.githubusercontent.com/chanhaiguanwu/chaoxing-face-auto/main/donate-wechat.png';
 
     function showDonateQr() {
       donateQr.style.display = 'none';
