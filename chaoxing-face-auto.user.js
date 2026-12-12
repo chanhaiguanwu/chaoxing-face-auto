@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         学习通全能刷课 · 照片过人脸 + 自选章节 + 多视频连播助手
 // @namespace    cx-virtual-face-auto
-// @version      2.2.2
+// @version      2.3.0
 // @author       ltdz579-blip
 // @license      MIT
 // @description  使用单张本地照片合成动态虚拟摄像头视频流（背景融合 + 唯一帧指纹 + 后台不断帧），全自动完成进课/章节/每10分钟视频人脸采集，并支持自选章节、多视频任务点顺序连播、防鼠标移出/切屏暂停、倍速静音、课中弹题自动答题及自动下一节。
@@ -1276,7 +1276,7 @@
   function refreshStudyControlsUI() {
     if (!studyToggleBtn) return;
     studyToggleBtn.textContent = cfg.autoStudy ? '暂停连刷' : '开始连刷';
-    studyToggleBtn.style.background = cfg.autoStudy ? '#d97706' : '#059669';
+    studyToggleBtn.classList.toggle('is-running', !!cfg.autoStudy);
   }
 
   function refreshChapterDropdownUI(chapters) {
@@ -1314,120 +1314,280 @@
     if (!document.body || document.getElementById('cx-face-auto-panel')) return;
     if (!shouldShowPanel()) return;
 
+    if (!document.getElementById('cx-face-auto-css')) {
+      const styleEl = document.createElement('style');
+      styleEl.id = 'cx-face-auto-css';
+      styleEl.textContent = `
+        #cx-face-auto-panel {
+          position: fixed; left: 18px; bottom: 18px; z-index: 2147483646; width: 344px;
+          background: rgba(15, 23, 42, 0.90);
+          backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+          color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.20);
+          border-radius: 16px;
+          box-shadow: 0 20px 50px rgba(2, 6, 23, 0.60), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+          font: 12px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+          user-select: none; overflow: hidden; transition: width .2s ease, box-shadow .2s ease;
+        }
+        #cx-face-auto-panel * { box-sizing: border-box; }
+        #cx-face-hdr {
+          display: flex; align-items: center; justify-content: space-between;
+          padding: 10px 14px; cursor: move;
+          background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(15, 23, 42, 0.95));
+          border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+        }
+        .cx-brand { display: flex; align-items: center; gap: 7px; min-width: 0; }
+        .cx-dot {
+          width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+          background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
+        }
+        .cx-title { font-weight: 700; font-size: 13px; color: #f1f5f9; letter-spacing: 0.2px; white-space: nowrap; }
+        .cx-ver {
+          font-size: 10px; font-weight: 700; color: #38bdf8;
+          background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.30);
+          padding: 1px 6px; border-radius: 999px;
+        }
+        .cx-hdr-actions { display: flex; align-items: center; gap: 6px; }
+        .cx-coffee-btn {
+          border: 1px solid rgba(251, 191, 36, 0.40);
+          background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(217, 119, 6, 0.18));
+          color: #fde68a; font-size: 11px; font-weight: 600;
+          padding: 3px 9px; border-radius: 999px; cursor: pointer;
+          transition: all .18s ease;
+        }
+        .cx-coffee-btn:hover { background: rgba(245, 158, 11, 0.34); transform: translateY(-1px); color: #fff; }
+        #cx-face-fold {
+          border: 1px solid rgba(148, 163, 184, 0.20); background: rgba(30, 41, 59, 0.70);
+          color: #cbd5e1; border-radius: 7px; padding: 3px 8px; font-size: 11px; cursor: pointer;
+          transition: background .15s ease;
+        }
+        #cx-face-fold:hover { background: rgba(51, 65, 85, 0.90); color: #fff; }
+        #cx-face-body { padding: 11px 12px 12px; display: flex; flex-direction: column; gap: 9px; }
+        .cx-card {
+          background: rgba(30, 41, 59, 0.56); border: 1px solid rgba(148, 163, 184, 0.14);
+          border-radius: 11px; padding: 10px;
+        }
+        .cx-face-top { display: flex; gap: 10px; align-items: center; margin-bottom: 9px; }
+        .cx-avatar-box {
+          width: 56px; height: 56px; border-radius: 10px; overflow: hidden; flex-shrink: 0;
+          background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.30);
+          display: flex; align-items: center; justify-content: center;
+          box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.35);
+        }
+        .cx-upload-btn {
+          display: inline-flex; align-items: center; gap: 4px;
+          padding: 4px 11px; border-radius: 7px; cursor: pointer;
+          background: linear-gradient(135deg, #0284c7, #2563eb);
+          color: #fff; font-size: 11px; font-weight: 600;
+          box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35); transition: all .16s ease;
+        }
+        .cx-upload-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+        .cx-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: 11px; color: #cbd5e1; }
+        .cx-chk { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+        .cx-chk input[type="checkbox"] {
+          appearance: none; -webkit-appearance: none; width: 28px; height: 15px; flex-shrink: 0;
+          background: #334155; border-radius: 999px; position: relative; cursor: pointer;
+          transition: background .18s ease; outline: none; border: none;
+        }
+        .cx-chk input[type="checkbox"]::after {
+          content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px;
+          border-radius: 50%; background: #e2e8f0; transition: transform .18s ease, background .18s ease;
+        }
+        .cx-chk input[type="checkbox"]:checked { background: #0ea5e9; }
+        .cx-chk input[type="checkbox"]:checked::after { transform: translateX(13px); background: #fff; }
+        .cx-select {
+          background: rgba(15, 23, 42, 0.85); color: #e2e8f0;
+          border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 7px;
+          font-size: 11px; padding: 3px 7px; outline: none;
+        }
+        .cx-select:focus { border-color: #38bdf8; }
+        .cx-row-gap { display: flex; gap: 6px; margin-bottom: 8px; }
+        .cx-btn-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+        .cx-btn {
+          padding: 5px 4px; border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 7px;
+          background: rgba(51, 65, 85, 0.72); color: #f1f5f9; cursor: pointer;
+          font-size: 11px; font-weight: 600; text-align: center; transition: all .15s ease;
+        }
+        .cx-btn:hover { background: rgba(71, 85, 105, 0.92); transform: translateY(-1px); }
+        .cx-btn-primary {
+          background: linear-gradient(135deg, #2563eb, #4f46e5); border-color: transparent;
+          color: #fff; padding: 4px 10px; white-space: nowrap;
+        }
+        .cx-btn-toggle { background: linear-gradient(135deg, #059669, #10b981); border-color: transparent; color: #fff; }
+        .cx-btn-toggle.is-running { background: linear-gradient(135deg, #d97706, #ea580c); }
+        .cx-opts-row {
+          display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+          gap: 6px 8px; font-size: 11px; color: #cbd5e1;
+        }
+        #cx-face-log {
+          margin: 0; padding: 7px 9px; height: 74px; overflow-y: auto;
+          background: rgba(2, 6, 23, 0.78); border: 1px solid rgba(148, 163, 184, 0.14);
+          border-radius: 9px; color: #94a3b8; font: 11px/1.45 Consolas, "Courier New", monospace;
+          white-space: pre-wrap; word-break: break-all;
+        }
+        #cx-face-log::-webkit-scrollbar { width: 4px; }
+        #cx-face-log::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.30); border-radius: 4px; }
+        #cx-donate-modal {
+          display: none; padding: 12px; border-radius: 11px;
+          background: linear-gradient(160deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
+          border: 1px solid rgba(251, 191, 36, 0.35); text-align: center;
+        }
+        .cx-donate-tabs { display: flex; gap: 6px; justify-content: center; margin: 8px 0; }
+        .cx-dtab {
+          padding: 3px 12px; border-radius: 999px; font-size: 11px; font-weight: 600; cursor: pointer;
+          border: 1px solid rgba(148, 163, 184, 0.25); background: rgba(15, 23, 42, 0.7); color: #cbd5e1;
+        }
+        .cx-dtab.active { background: #f59e0b; border-color: #f59e0b; color: #0f172a; }
+        .cx-qr-wrap {
+          width: 156px; height: 156px; margin: 6px auto 8px; border-radius: 10px;
+          background: #fff; padding: 6px; display: flex; align-items: center; justify-content: center;
+          overflow: hidden;
+        }
+        .cx-qr-empty {
+          color: #475569; font-size: 11px; line-height: 1.5; padding: 8px;
+        }
+      `;
+      (document.head || document.documentElement).appendChild(styleEl);
+    }
+
     const showStudyUI = isTopWin && (isStudyPage || isCourseHome);
     const wrap = document.createElement('div');
     wrap.id = 'cx-face-auto-panel';
-    wrap.style.cssText = [
-      'position:fixed',
-      'left:16px',
-      'bottom:16px',
-      'z-index:2147483646',
-      'width:324px',
-      'background:#0f172a',
-      'color:#f1f5f9',
-      'border:1px solid #334155',
-      'border-radius:10px',
-      'box-shadow:0 12px 32px rgba(0,0,0,0.48)',
-      'font:12px/1.5 "Microsoft YaHei",system-ui,sans-serif',
-      'user-select:none',
-      'overflow:hidden'
-    ].join(';');
-
-    const btnCss =
-      'padding:4px 6px;border:none;border-radius:5px;color:#fff;cursor:pointer;font-size:11px;font-weight:600;text-align:center;';
 
     wrap.innerHTML = `
-      <div id="cx-face-hdr" style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#1e293b;cursor:move;border-bottom:1px solid #334155;">
-        <span style="font-weight:700;font-size:13px;color:#38bdf8;">学习通全能刷课 · 过人脸 v2.2.2</span>
-        <button id="cx-face-fold" style="background:transparent;border:none;color:#94a3b8;cursor:pointer;font-size:12px;padding:0 4px;">收起</button>
+      <div id="cx-face-hdr">
+        <div class="cx-brand">
+          <span class="cx-dot"></span>
+          <span class="cx-title">学习通全能助手</span>
+          <span class="cx-ver">v2.3</span>
+        </div>
+        <div class="cx-hdr-actions">
+          <button id="cx-donate-btn" class="cx-coffee-btn" type="button">请喝咖啡</button>
+          <button id="cx-face-fold" type="button">收起</button>
+        </div>
       </div>
-      <div id="cx-face-body" style="padding:10px 12px;">
-        <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;">
-          <div style="width:64px;height:48px;background:#1e293b;border:1px solid #475569;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-            <img id="cx-face-preview" style="width:100%;height:100%;object-fit:contain;display:none;" />
-            <span id="cx-face-empty" style="font-size:11px;color:#64748b;text-align:center;">未选照片</span>
+
+      <div id="cx-face-body">
+        <div id="cx-donate-modal">
+          <div style="font-weight:700;font-size:12px;color:#fde68a;">请期末周作者喝杯续命咖啡</div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:3px;line-height:1.45;">10分钟扫一次脸真不是人干的，脚本全免费开源。<br/>省下来的时间好好复习，觉得好用欢迎自愿投喂一杯冰美式</div>
+          <div class="cx-qr-wrap" style="margin-top:9px;">
+            <img id="cx-donate-qr" style="width:100%;height:100%;object-fit:contain;display:none;" alt="微信赞赏码" />
+            <div id="cx-donate-placeholder" class="cx-qr-empty">
+              赞赏码加载中...<br/>去 GitHub 点个 Star 也是支持
+            </div>
           </div>
-          <div style="flex:1;min-width:0;">
-            <div id="cx-face-status" style="font-weight:600;font-size:12px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
-            <label style="display:inline-block;padding:3px 9px;background:#0284c7;color:#fff;border-radius:5px;cursor:pointer;font-size:11px;font-weight:600;">
-              选择本人照片
-              <input id="cx-face-file" type="file" accept="image/*" style="display:none;" />
-            </label>
+          <div style="display:flex;gap:8px;justify-content:center;">
+            <a href="https://github.com/ltdz579-blip/chaoxing-face-auto" target="_blank" rel="noopener" style="text-decoration:none;padding:3px 10px;border-radius:6px;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.35);color:#7dd3fc;font-size:11px;">GitHub 点 Star</a>
+            <button type="button" id="cx-donate-close" class="cx-btn" style="padding:3px 10px;">返回面板</button>
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;margin-bottom:8px;font-size:11px;color:#cbd5e1;">
-          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
-            <input type="checkbox" id="cx-face-en" ${cfg.enabled ? 'checked' : ''} /> 接管摄像头
-          </label>
-          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
-            <input type="checkbox" id="cx-face-auto" ${cfg.autoClick ? 'checked' : ''} /> 自动点识别
-          </label>
-          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
-            <input type="checkbox" id="cx-face-motion" ${cfg.microMotion ? 'checked' : ''} /> 微呼吸动态
-          </label>
-          <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
-            <select id="cx-face-fitmode" style="background:#1e293b;color:#f1f5f9;border:1px solid #475569;border-radius:4px;font-size:11px;padding:1px 4px;width:100%;">
-              <option value="auto" ${cfg.fitMode === 'auto' ? 'selected' : ''}>智能构图</option>
-              <option value="contain" ${cfg.fitMode === 'contain' ? 'selected' : ''}>完整留边</option>
-              <option value="cover" ${cfg.fitMode === 'cover' ? 'selected' : ''}>铺满裁剪</option>
-            </select>
-          </label>
+        <div class="cx-card">
+          <div class="cx-face-top">
+            <div class="cx-avatar-box">
+              <img id="cx-face-preview" style="width:100%;height:100%;object-fit:cover;display:none;" />
+              <span id="cx-face-empty" style="font-size:10px;color:#64748b;text-align:center;">未选照片</span>
+            </div>
+            <div style="flex:1;min-width:0;">
+              <div id="cx-face-status" style="font-weight:600;font-size:12px;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+              <label class="cx-upload-btn">
+                选择本人照片
+                <input id="cx-face-file" type="file" accept="image/*" style="display:none;" />
+              </label>
+            </div>
+          </div>
+
+          <div class="cx-grid-2">
+            <label class="cx-chk"><input type="checkbox" id="cx-face-en" ${cfg.enabled ? 'checked' : ''} /> <span>接管摄像头</span></label>
+            <label class="cx-chk"><input type="checkbox" id="cx-face-auto" ${cfg.autoClick ? 'checked' : ''} /> <span>自动点识别</span></label>
+            <label class="cx-chk"><input type="checkbox" id="cx-face-motion" ${cfg.microMotion ? 'checked' : ''} /> <span>微呼吸动态</span></label>
+            <label style="display:flex;align-items:center;">
+              <select id="cx-face-fitmode" class="cx-select" style="width:100%;">
+                <option value="auto" ${cfg.fitMode === 'auto' ? 'selected' : ''}>智能构图</option>
+                <option value="contain" ${cfg.fitMode === 'contain' ? 'selected' : ''}>完整留边</option>
+                <option value="cover" ${cfg.fitMode === 'cover' ? 'selected' : ''}>铺满裁剪</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         ${
           showStudyUI
             ? `
-        <div style="border-top:1px solid #334155;padding-top:8px;margin-bottom:8px;">
-          <div id="cx-study-progress" style="font-size:11px;font-weight:600;color:#38bdf8;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">正在读取课程章节与任务点...</div>
+        <div class="cx-card">
+          <div id="cx-study-progress" style="font-size:11px;font-weight:600;color:#38bdf8;margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">正在读取课程章节与任务点...</div>
 
-          <div style="display:flex;gap:6px;margin-bottom:6px;">
-            <select id="cx-chapter-select" style="flex:1;min-width:0;background:#1e293b;color:#f1f5f9;border:1px solid #475569;border-radius:5px;font-size:11px;padding:3px 6px;">
+          <div class="cx-row-gap">
+            <select id="cx-chapter-select" class="cx-select" style="flex:1;min-width:0;">
               <option value="">加载章节目录中...</option>
             </select>
-            <button id="cx-chapter-jump" style="${btnCss}background:#2563eb;white-space:nowrap;">跳到此节</button>
+            <button id="cx-chapter-jump" class="cx-btn cx-btn-primary" type="button">跳到此节</button>
           </div>
 
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:6px;">
-            <button id="cx-study-toggle" style="${btnCss}"></button>
-            <button id="cx-play-cur" style="${btnCss}background:#0284c7;">播当前</button>
-            <button id="cx-next-video" style="${btnCss}background:#0d9488;">下个视频</button>
-            <button id="cx-next-chap" style="${btnCss}background:#4f46e5;">下一节</button>
+          <div class="cx-btn-grid">
+            <button id="cx-study-toggle" class="cx-btn cx-btn-toggle" type="button"></button>
+            <button id="cx-play-cur" class="cx-btn" type="button">播当前</button>
+            <button id="cx-next-video" class="cx-btn" type="button">下个视频</button>
+            <button id="cx-next-chap" class="cx-btn" type="button">下一节</button>
           </div>
 
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;font-size:11px;color:#cbd5e1;">
-            <label style="display:flex;align-items:center;gap:3px;">
-              倍速
-              <select id="cx-study-rate" style="background:#1e293b;color:#f1f5f9;border:1px solid #475569;border-radius:4px;font-size:11px;padding:1px 3px;">
+          <div class="cx-opts-row">
+            <label style="display:flex;align-items:center;gap:4px;">
+              <span>倍速</span>
+              <select id="cx-study-rate" class="cx-select" style="padding:2px 4px;">
                 <option value="1" ${Number(cfg.playbackRate) === 1 ? 'selected' : ''}>1x</option>
                 <option value="1.25" ${Number(cfg.playbackRate) === 1.25 ? 'selected' : ''}>1.25x</option>
                 <option value="1.5" ${Number(cfg.playbackRate) === 1.5 ? 'selected' : ''}>1.5x</option>
                 <option value="2" ${Number(cfg.playbackRate) === 2 ? 'selected' : ''}>2x</option>
               </select>
             </label>
-            <label style="display:flex;align-items:center;gap:3px;cursor:pointer;">
-              <input type="checkbox" id="cx-study-mute" ${cfg.muteVideo ? 'checked' : ''} /> 静音
-            </label>
-            <label style="display:flex;align-items:center;gap:3px;cursor:pointer;">
-              <input type="checkbox" id="cx-study-skip" ${cfg.skipFinishedChapters ? 'checked' : ''} /> 跳过已完
-            </label>
-            <label style="display:flex;align-items:center;gap:3px;cursor:pointer;">
-              <input type="checkbox" id="cx-study-autonext" ${cfg.autoNextChapter ? 'checked' : ''} /> 自动下一节
-            </label>
-            <label style="display:flex;align-items:center;gap:3px;cursor:pointer;">
-              <input type="checkbox" id="cx-study-antipause" ${cfg.antiPause ? 'checked' : ''} /> 防移出暂停
-            </label>
+            <label class="cx-chk"><input type="checkbox" id="cx-study-mute" ${cfg.muteVideo ? 'checked' : ''} /> <span>静音</span></label>
+            <label class="cx-chk"><input type="checkbox" id="cx-study-skip" ${cfg.skipFinishedChapters ? 'checked' : ''} /> <span>跳过已完</span></label>
+            <label class="cx-chk"><input type="checkbox" id="cx-study-autonext" ${cfg.autoNextChapter ? 'checked' : ''} /> <span>自动下节</span></label>
+            <label class="cx-chk"><input type="checkbox" id="cx-study-antipause" ${cfg.antiPause ? 'checked' : ''} /> <span>防移出</span></label>
           </div>
         </div>
         `
             : ''
         }
 
-        <pre id="cx-face-log" style="margin:0;padding:6px 8px;height:74px;overflow-y:auto;background:#020617;border:1px solid #1e293b;border-radius:5px;color:#94a3b8;font:11px/1.4 Consolas,monospace;white-space:pre-wrap;word-break:break-all;"></pre>
+        <pre id="cx-face-log"></pre>
       </div>
     `;
 
     document.body.appendChild(wrap);
+
+    // 赞赏咖啡弹窗逻辑（加载仓库 donate-wechat.png 微信赞赏码）
+    const donateModal = wrap.querySelector('#cx-donate-modal');
+    const donateBtn = wrap.querySelector('#cx-donate-btn');
+    const donateClose = wrap.querySelector('#cx-donate-close');
+    const donateQr = wrap.querySelector('#cx-donate-qr');
+    const donatePh = wrap.querySelector('#cx-donate-placeholder');
+    const WECHAT_QR_URL = 'https://raw.githubusercontent.com/ltdz579-blip/chaoxing-face-auto/main/donate-wechat.png';
+
+    function showDonateQr() {
+      donateQr.style.display = 'none';
+      donatePh.style.display = 'block';
+      donateQr.onload = () => {
+        donatePh.style.display = 'none';
+        donateQr.style.display = 'block';
+      };
+      donateQr.onerror = () => {
+        donateQr.style.display = 'none';
+        donatePh.textContent = '赞赏码加载失败，去 GitHub 点个 Star 也是支持';
+        donatePh.style.display = 'block';
+      };
+      donateQr.src = WECHAT_QR_URL;
+    }
+
+    donateBtn.addEventListener('click', () => {
+      const isOpen = donateModal.style.display === 'block';
+      donateModal.style.display = isOpen ? 'none' : 'block';
+      if (!isOpen) showDonateQr();
+    });
+    donateClose.addEventListener('click', () => {
+      donateModal.style.display = 'none';
+    });
 
     statusBadgeEl = wrap.querySelector('#cx-face-status');
     previewImgEl = wrap.querySelector('#cx-face-preview');
@@ -1651,6 +1811,8 @@
       } catch (e) {}
     }
     antiPauseCleanupList.length = 0;
+    const oldStyle = document.getElementById('cx-face-auto-css');
+    if (oldStyle) oldStyle.remove();
     const old = document.getElementById('cx-face-auto-panel');
     if (old) old.remove();
   };
