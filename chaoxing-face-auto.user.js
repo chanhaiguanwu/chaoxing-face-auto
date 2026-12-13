@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         学习通全能刷课 · 照片过人脸 + 自选章节 + 多视频连播助手
 // @namespace    cx-virtual-face-auto
-// @version      2.4.0
+// @version      2.5.0
 // @author       禅雾
 // @license      MIT
 // @description  使用单张本地照片合成动态虚拟摄像头视频流（背景融合 + 唯一帧指纹 + 后台不断帧），全自动完成进课/章节/每10分钟视频人脸采集，并支持自选章节、多视频任务点顺序连播、防鼠标移出/切屏暂停、倍速静音、课中弹题自动答题及自动下一节。
@@ -172,6 +172,53 @@
     patchAddListener(pageWin.EventTarget && pageWin.EventTarget.prototype);
     patchAddListener(pageWin);
     patchAddListener(document);
+  }
+
+  // ================= 静默 AudioContext + Web Lock 后台保活（防止窗口被遮挡/全屏覆盖时 Chrome 降频冻结） =================
+  let keepAliveCtx = null;
+  let keepAliveStarted = false;
+
+  function ensureBackgroundKeepAlive() {
+    if (!cfg.antiPause) return;
+    try {
+      if (!keepAliveStarted && navigator.locks && typeof navigator.locks.request === 'function') {
+        keepAliveStarted = true;
+        navigator.locks.request('cx_study_keepalive_lock', () => new Promise(() => {})).catch(() => {});
+      }
+    } catch (e) {}
+
+    try {
+      const AudioCtx = pageWin.AudioContext || pageWin.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!keepAliveCtx) {
+        keepAliveCtx = new AudioCtx();
+        const osc = keepAliveCtx.createOscillator();
+        const gain = keepAliveCtx.createGain();
+        gain.gain.value = 0.00001; // 极微弱近乎零振幅，完全无声且保持音频管线活跃
+        osc.frequency.value = 1;
+        osc.connect(gain);
+        gain.connect(keepAliveCtx.destination);
+        osc.start();
+      }
+      if (keepAliveCtx.state === 'suspended') {
+        keepAliveCtx.resume().catch(() => {});
+      }
+    } catch (e) {}
+  }
+
+  if (isStudyPage || isVideoFrame) {
+    const resumeOnGesture = () => ensureBackgroundKeepAlive();
+    document.addEventListener('pointerdown', resumeOnGesture, { capture: true, passive: true });
+    antiPauseCleanupList.push(() => {
+      document.removeEventListener('pointerdown', resumeOnGesture, { capture: true });
+      if (keepAliveCtx) {
+        try {
+          keepAliveCtx.close();
+        } catch (e) {}
+        keepAliveCtx = null;
+      }
+      keepAliveStarted = false;
+    });
   }
 
   // ================= 照片加载与背景融合处理 =================
@@ -1446,7 +1493,7 @@
         <div class="cx-brand">
           <span class="cx-dot"></span>
           <span class="cx-title">学习通助手</span>
-          <span class="cx-ver">v2.4</span>
+          <span class="cx-ver">v2.5</span>
         </div>
         <div class="cx-hdr-actions">
           <button id="cx-donate-btn" class="cx-coffee-btn" type="button">请喝咖啡</button>
