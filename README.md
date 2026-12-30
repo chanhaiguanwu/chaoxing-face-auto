@@ -1,8 +1,31 @@
-# chaoxing-face-auto
+<p align="center">
+  <img src="./logo.svg" width="160" alt="chaoxing-face-auto logo" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/chanhaiguanwu/chaoxing-face-auto/stargazers"><img src="https://img.shields.io/github/stars/chanhaiguanwu/chaoxing-face-auto?style=flat-square" alt="Stars" /></a>
+  <a href="https://github.com/chanhaiguanwu/chaoxing-face-auto/commits/main"><img src="https://img.shields.io/github/last-commit/chanhaiguanwu/chaoxing-face-auto?style=flat-square" alt="Last commit" /></a>
+  <a href="https://github.com/chanhaiguanwu/chaoxing-face-auto/blob/main/LICENSE"><img src="https://img.shields.io/github/license/chanhaiguanwu/chaoxing-face-auto?style=flat-square" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/platform-Tampermonkey%20%7C%20ScriptCat-blue?style=flat-square" alt="Platform" />
+</p>
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/chanhaiguanwu/chaoxing-face-auto/main/chaoxing-face-auto.user.js"><img src="https://img.shields.io/badge/%E7%82%B9%E5%87%BB%E5%AE%89%E8%A3%85-chaoxing--face--auto-black?style=for-the-badge" alt="点击安装" /></a>
+</p>
+
+<h1 align="center">chaoxing-face-auto</h1>
 
 超星学习通全能自动化脚本：基于单张本地照片的 Canvas 动态虚拟视频流，免物理摄像头、免 OBS 虚拟驱动，全自动完成进课人脸识别、章节切换人脸识别与视频内每 10 分钟定时人脸监控，同时集成自选章节、单节多视频任务点顺序连播、防鼠标移出/切屏暂停与自动下一节。
 
+
+## 快速开始
+
+1. 安装 Tampermonkey 或 ScriptCat 扩展。
+2. [点击安装脚本](https://raw.githubusercontent.com/chanhaiguanwu/chaoxing-face-auto/main/chaoxing-face-auto.user.js)
+3. 打开学习通课程页，在左下角悬浮面板点「选择本人照片」，选一张正脸照片即可。
+
 ---
+
 
 ## 为什么会写这个脚本
 
